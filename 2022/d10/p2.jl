@@ -1,8 +1,7 @@
 function increase_cycle!(x, crt, cycle, amount)
     for i in 1:amount
         cycle += 1
-
-        if (cycle % 40) - 1 <= x + 1 <= (cycle % 40) + 1
+        if (cycle - 1) % 40 <= x + 1 <= (cycle + 1) % 40
             crt[cycle] = '#'
         end
     end
@@ -17,8 +16,7 @@ function main()
     crt = fill('.', 40*6)
 
     for instr_s in input
-        instr = split(instr_s, " ")
-        milestone = nothing
+        instr = split(instr_s)
         if instr[1] == "noop"
             cycle = increase_cycle!(x, crt, cycle, 1)
         elseif instr[1] == "addx"

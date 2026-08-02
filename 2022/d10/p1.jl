@@ -1,12 +1,11 @@
-function increase_cycle(x, cycle, amount)
-    milestone = nothing
+function increase_cycle(x, res, cycle, amount)
     for i in 1:amount
         cycle += 1
         if (cycle - 20) % 40 == 0
-            milestone = cycle * x
+            res += cycle * x
         end
     end
-    return cycle, milestone
+    return cycle, res
 end
 
 function main()
@@ -17,17 +16,12 @@ function main()
     res = 0
 
     for instr_s in input
-        instr = split(instr_s, " ")
-        milestone = nothing
+        instr = split(instr_s)
         if instr[1] == "noop"
-            cycle, milestone = increase_cycle(x, cycle, 1)
+            cycle, res = increase_cycle(x, res, cycle, 1)
         elseif instr[1] == "addx"
-            cycle, milestone = increase_cycle(x, cycle, 2)
+            cycle, res = increase_cycle(x, res, cycle, 2)
             x += parse(Int, instr[2])
-        end
-
-        if milestone != nothing
-            res += milestone
         end
     end
 
