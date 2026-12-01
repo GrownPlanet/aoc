@@ -3,6 +3,5 @@ count = Dict{Int, Int}()
 for id in ids
     count[id] = get(count, id, 0) + 1
 end
-common = map(fst, sort(collect(count), by = x -> -x[2])[1:3])
+common = map(first, sort(collect(count), by = x -> -x[2])[1:3])
 println(prod(common))
-
