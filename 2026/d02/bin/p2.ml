@@ -19,3 +19,13 @@ let () =
          | Some count -> (acc + d + (6 * (count - 1)), 5))
        (0, 6)
   |> fst |> Printf.printf "%d\n"
+
+(* Or a cleaner solution with the help of AI
+let () =
+  let s = String.trim In_channel.(with_open_text "input.txt" input_all) in
+  let extra =
+    String.fold_left (fun acc ch -> max (String.index "rvbgyo" ch) acc) 0 s
+  in
+  Printf.printf "%d\n" ((String.length s * 6) - extra)
+  *)
+
