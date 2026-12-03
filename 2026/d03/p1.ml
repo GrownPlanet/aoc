@@ -20,4 +20,4 @@ let _ =
       Array.mapi (fun x c -> if c = '#' then count_squares x y else 0) r
       |> Array.fold_left ( + ) 0)
     map
-  |> Array.fold_left ( + ) 0 |> print_int
+  |> Array.fold_left ( + ) 0 |> Printf.printf "%d\n"
