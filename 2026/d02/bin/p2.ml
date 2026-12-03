@@ -28,4 +28,3 @@ let () =
   in
   Printf.printf "%d\n" ((String.length s * 6) - extra)
   *)
-
