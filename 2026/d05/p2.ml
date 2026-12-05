@@ -25,17 +25,17 @@ let input =
   In_channel.(with_open_text "input.txt" input_all)
   |> String.trim |> String.split_on_char ' ' |> List.map parse
 
-let rec try_all depth set prev_l =
-  let s =
+let rec bfs set prev_len =
+  let new_set =
     IntSet.to_list set
     |> List.map (fun n ->
         List.map (fun f -> f n) input
         |> List.filter (fun n -> String.length (string_of_int n) <= 4))
     |> List.flatten |> IntSet.of_list
   in
-  let l = IntSet.cardinal s in
-  if l = prev_l then s else try_all (depth + 1) s l
+  let len = IntSet.cardinal new_set in
+  if len = prev_len then new_set else bfs new_set len
 
 let () =
-  try_all 0 (IntSet.add 0 IntSet.empty) 0
+  bfs (IntSet.add 0 IntSet.empty) 0
   |> IntSet.to_list |> List.fold_left ( + ) 0 |> Printf.printf "%d\n"

@@ -25,10 +25,10 @@ let input =
   In_channel.(with_open_text "input.txt" input_all)
   |> String.trim |> String.split_on_char ' ' |> List.map parse
 
-let rec try_all set num depth =
+let rec dfs set num depth =
   if depth = 0 then IntSet.add num set
-  else List.fold_left (fun s but -> try_all s (but num) (depth - 1)) set input
+  else List.fold_left (fun s but -> dfs s (but num) (depth - 1)) set input
 
 let () =
-  try_all IntSet.empty 0 3 |> IntSet.to_list |> List.fold_left ( + ) 0
+  dfs IntSet.empty 0 3 |> IntSet.to_list |> List.fold_left ( + ) 0
   |> Printf.printf "%d\n"
