@@ -1,3 +1,9 @@
+module CoordSet = Set.Make (struct
+  type t = int * int
+
+  let compare = compare
+end)
+
 let cons = Hashtbl.create 16
 
 let parse_line l =
@@ -12,7 +18,7 @@ let parse_line l =
         t
   | _ -> failwith "invalid input"
 
-let dist_to f t =
+let bfs_dist f t =
   let q = Queue.create () in
   let visited = Hashtbl.create 16 in
   Queue.push (f, 0) q;
@@ -30,25 +36,17 @@ let dist_to f t =
   in
   loop ()
 
-module IntSet = Set.Make (struct
-  type t = int * int
+let neighbours (x, y) = [ (x - 1, y); (x + 1, y); (x, y - 1); (x, y + 1) ]
 
-  let compare = compare
-end)
-
-let neighbours (x, y) =
-  List.map
-    (fun (xo, yo) -> (x + xo, y + yo))
-    [ (-1, 0); (1, 0); (0, -1); (0, 1) ]
-
-let all_dist_from (x, y) dist =
+let frontier_at_dist (x, y) dist =
   let visited = Hashtbl.create 16 in
   Hashtbl.replace visited (x, y) true;
-  let rec loop next d =
-    if d = 0 then IntSet.of_list next
+  let rec loop frontier d =
+    if d = 0 then CoordSet.of_list frontier
     else
       let next' =
-        List.map neighbours next |> List.flatten
+        List.map neighbours frontier
+        |> List.flatten
         |> List.filter (fun nb ->
             if Hashtbl.mem visited nb then false
             else (
@@ -59,20 +57,22 @@ let all_dist_from (x, y) dist =
   in
   loop [ (x, y) ] dist
 
-let foldl2 f l =
-  match l with [] -> failwith "empty empty" | x :: xs -> List.fold_left f x xs
-
-let dest = 2026
-
 let _ =
   In_channel.(with_open_text "input.txt" input_lines) |> List.iter parse_line;
 
+  let dest = 2026 in
+  let fixed = [ (1, (47, 30)); (2, (29, 59)); (3, (56, 35)) ] in
+  let sets =
+    List.map (fun (f, p) -> (bfs_dist f dest, p)) fixed
+    |> List.map (fun (d, p) -> frontier_at_dist p d)
+  in
+  let common =
+    match sets with
+    | [] -> failwith "no points"
+    | x :: xs -> List.fold_left CoordSet.inter x xs
+  in
   let x, y =
-    [ (1, (47, 30)); (2, (29, 59)); (3, (56, 35)) ]
-    |> List.map (fun (f, p) -> (dist_to f dest, p))
-    |> List.map (fun (d, p) -> all_dist_from p d)
-    |> foldl2 IntSet.inter
     (* I am not sure min_elt will give the result, but it is my best guess *)
-    |> IntSet.min_elt
+    CoordSet.min_elt common
   in
   Printf.printf "%d,%d\n" x y
