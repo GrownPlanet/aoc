@@ -61,7 +61,7 @@ let _ =
   In_channel.(with_open_text "input.txt" input_lines) |> List.iter parse_line;
 
   let dest = 2026 in
-  let fixed = [ (1, (47, 30)); (2, (29, 59)); (3, (56, 35)) ] in
+  let fixed = [ (1, (47, 30)); (2, (29, 59)); (3, (56, 35)); (944, (21,33)) ] in
   let sets =
     List.map (fun (f, p) -> (bfs_dist f dest, p)) fixed
     |> List.map (fun (d, p) -> frontier_at_dist p d)
@@ -71,8 +71,8 @@ let _ =
     | [] -> failwith "no points"
     | x :: xs -> List.fold_left CoordSet.inter x xs
   in
-  let x, y =
-    (* I am not sure min_elt will give the result, but it is my best guess *)
-    CoordSet.min_elt common
-  in
-  Printf.printf "%d,%d\n" x y
+  (* Solution is not guaranteed to be unique, you can add points that do
+     have an unique solution to fixed points to find the unique solution.
+     For this input you can add (944, (21, 33)) to the fixed points (got this
+     through trail and error) *)
+  CoordSet.iter (fun (x,y) -> Printf.printf "%d,%d\n" x y) common
