@@ -1,5 +1,5 @@
 let min_len str =
-  let try_len len =
+  let works len =
     let subs = Array.make len '-' in
     String.to_seqi str
     |> Seq.for_all (fun (i, ch) ->
@@ -12,8 +12,7 @@ let min_len str =
   in
 
   let rec try_all len =
-    if len >= String.length str then String.length str
-    else if try_len len then len
+    if works len then len
     else try_all (len + 1)
   in
 

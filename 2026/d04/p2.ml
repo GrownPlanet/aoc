@@ -12,8 +12,7 @@ let min_len str =
   in
 
   let rec try_all len =
-    if len >= String.length str then String.length str
-    else if try_len len then len
+    if try_len len then len
     else try_all (len + 1)
   in
 
