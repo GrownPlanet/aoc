@@ -7,7 +7,7 @@ let parse line =
   let prase_location loc =
     match String.split_on_char ',' loc with
     | [ x; y ] -> (int_of_string x, int_of_string y)
-    | _ -> failwith "invlid position"
+    | _ -> failwith "invalid position"
   in
   match String.split_on_char ' ' line with
   | [ name; "is"; "at"; loc ] ->

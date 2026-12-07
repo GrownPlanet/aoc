@@ -1,72 +1,123 @@
-type place =
+type loc =
   | Loc of int * int
   | Off of int * int * string
   | Between of string * string
+  | Ext of string * string
+
+let graph = Hashtbl.create 16
 
 let parse line =
   let prase_location loc =
     match String.split_on_char ',' loc with
     | [ x; y ] -> (int_of_string x, int_of_string y)
-    | _ -> failwith "invlid position"
+    | _ -> failwith "invalid position"
   in
   match String.split_on_char ' ' line with
   | [ name; "is"; "at"; loc ] ->
       let x, y = prase_location loc in
-      (name, Loc (x, y))
-  | [ name; "is"; loc; "from"; other ] ->
-      let x, y = prase_location loc in
-      (name, Off (x, y, other))
-  | [ name; "is"; "between"; a; "and"; b ] -> (name, Between (a, b))
+      Hashtbl.add graph name (Loc (x, y))
+  | [ a; "is"; loc; "from"; b ] ->
+      let xo, yo = prase_location loc in
+      Hashtbl.add graph a (Off (xo, yo, b));
+      Hashtbl.add graph b (Off (-xo, -yo, a))
+  | [ a; "is"; "between"; b; "and"; c ] ->
+      Hashtbl.add graph a (Between (b, c));
+      Hashtbl.add graph b (Ext (c, a));
+      Hashtbl.add graph c (Ext (b, a))
   | _ -> failwith "invalid input"
 
-let resolved = Hashtbl.create 16
+let ( let* ) = Option.bind
 
-type res = Found of int * int | Resolved | Unresolved
+module SSet = Set.Make (String)
 
-let rec find_x lines =
-  let find a = Hashtbl.find_opt resolved a in
-  let place p x y =
-    Hashtbl.replace resolved p (x, y);
-    Printf.printf "%s resolved" p; print_newline ();
-    if p = "X" then Found (x, y) else Resolved
-  in
-  let resolve_off a b xo yo =
-    match (find a, find b) with
-    | Some _, Some _ -> Resolved
-    | Some (x, y), None -> place b (x - xo) (y - yo)
-    | None, Some (x, y) -> place a (x + xo) (y + yo)
-    | None, None -> Unresolved
-  in
-  let resolve_between a b c =
-    match (find a, find b, find c) with
-    | Some _, Some _, Some _ -> Resolved
-    | Some _, None, None
-    | None, Some _, None
-    | None, None, Some _
-    | None, None, None ->
-        Unresolved
-    | None, Some (x1, y1), Some (x2, y2) ->
-        place a ((2 * x2) - x1) ((2 * y2) - y1)
-    | Some (x1, y1), None, Some (x2, y2) ->
-        place b ((x2 + x1) / 2) ((y2 + y1) / 2)
-    | Some (x1, y1), Some (x2, y2), None ->
-        place c ((2 * x1) - x2) ((2 * y1) - y2)
-  in
-  let sol, e, r =
-    match lines with
-    | ((a, Loc (x, y)) as e) :: r -> (place a x y, e, r)
-    | ((a, Off (xo, yo, b)) as e) :: r -> (resolve_off a b xo yo, e, r)
-    | ((a, Between (b, c)) as e) :: r -> (resolve_between a b c, e, r)
-    | _ -> failwith "not found"
-  in
-  match sol with
-  | Found (x, y) -> (x, y)
-  | Resolved -> find_x r
-  | Unresolved -> find_x (r @ [ e ])
+let rec pos from vis =
+  if SSet.mem from vis then None
+  else
+    let vis' = SSet.add from vis in
 
-let _ =
-  let x, y =
-    In_channel.(with_open_text "input.txt" input_lines)
-    |> List.map parse |> find_x
-  in
-  Printf.printf "%d,%d\n" x y
+    let normal_between a b =
+      let* xa, ya = pos a vis' in
+      let* xb, yb = pos b vis' in
+      Some ((xa + xb) / 2, (ya + yb) / 2)
+    in
+
+    let get_all_ext =
+      List.filter_map (function Ext (a, b) -> Some (a, b) | _ -> None)
+    in
+
+    let same_between a b =
+      let av = Hashtbl.find_all graph a |> get_all_ext in
+      let bv = Hashtbl.find_all graph b |> get_all_ext in
+      let* comm =
+        List.find_map
+          (fun (c, d) ->
+            List.find_map
+              (fun (e, f) ->
+                if (c = e || c = f) && c <> from then Some c
+                else if (d = e || d = f) && d <> from then Some d
+                else None)
+              bv)
+          av
+      in
+      let vis'' = vis' |> SSet.add a |> SSet.add b in
+      pos comm vis''
+    in
+
+    let get_all_off =
+      List.filter_map (function
+        | Off (xo, yo, a) -> Some (xo, yo, a)
+        | _ -> None)
+    in
+
+    let off_between a b =
+      let av = Hashtbl.find_all graph a |> get_all_off in
+      let bv = Hashtbl.find_all graph b |> get_all_off in
+      List.find_map
+        (fun (xo1, yo1, c) ->
+          List.find_map
+            (fun (xo2, yo2, d) ->
+              let* x, y = same_between c d in
+              Some (x + ((xo1 + xo2) / 2), y + ((yo1 + yo2) / 2)))
+            bv)
+        av
+    in
+
+    let normal_ext a b =
+      let* xa, ya = pos a vis' in
+      let* xb, yb = pos b vis' in
+      Some ((2 * xb) - xa, (2 * yb) - ya)
+    in
+
+    let same_ext a b =
+      let bv = Hashtbl.find_all graph a |> get_all_ext in
+      let* comm =
+        List.find_map
+          (fun (c, d) -> if d = b && c <> from then Some c else None)
+          bv
+      in
+      let vis'' = vis' |> SSet.add a |> SSet.add b in
+      pos comm vis''
+    in
+
+    let* x, y =
+      Hashtbl.find_all graph from
+      |> List.find_map (fun l ->
+          match l with
+          | Loc (x, y) -> Some (x, y)
+          | Ext (a, b) ->
+              [ normal_ext; same_ext ] |> List.find_map (fun f -> f a b)
+          | Between (a, b) ->
+              [ normal_between; same_between; off_between ]
+              |> List.find_map (fun f -> f a b)
+          | Off (xo, yo, a) ->
+              let* x, y = pos a vis' in
+              Some (x + xo, y + yo))
+    in
+    Hashtbl.add graph from (Loc (x, y));
+    Some (x, y)
+
+let () =
+  In_channel.(with_open_text "input.txt" input_lines) |> List.iter parse;
+  match pos "X" SSet.empty with
+  | Some (x, y) -> Printf.printf "%d,%d\n" x y
+  | None -> Printf.printf "no solution found, check input"

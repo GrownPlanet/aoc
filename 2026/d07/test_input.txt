@@ -1,8 +1,11 @@
-A is at 10606,13707
-B is +17,-161 from A
-C is -91,+60 from D
-E is at 10379,13888
-G is +0,-0 from H
-F is between X and C
-F is at 9960,13817
-D is between E and B
+A is at 0,0
+B is +10,+10 from A
+Q is at 25,15
+F is +5,+5 from D
+E is +5,+5 from C
+B is between D and C
+O is between E and F
+Q is between F and O
+HSHKJ is at 0,0
+QJKRP is between X and NSPGMR
+QJKRP is between HSHKJ and NSPGMR
