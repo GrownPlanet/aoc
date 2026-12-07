@@ -1,3 +1,5 @@
+(* can also be solved by p2.ml, just replace "X" with "SHOVEL" *)
+
 type place =
   | Loc of int * int
   | Off of int * int * string

@@ -1,3 +1,7 @@
+let ( let* ) = Option.bind
+
+module SSet = Set.Make (String)
+
 type loc =
   | Loc of int * int
   | Off of int * int * string
@@ -26,25 +30,37 @@ let parse line =
       Hashtbl.add graph c (Ext (b, a))
   | _ -> failwith "invalid input"
 
-let ( let* ) = Option.bind
-
-module SSet = Set.Make (String)
-
 let rec pos from vis =
   if SSet.mem from vis then None
   else
     let vis' = SSet.add from vis in
 
+    let get_all_ext =
+      List.filter_map (function Ext (a, b) -> Some (a, b) | _ -> None)
+    in
+
+    let get_all_off =
+      List.filter_map (function
+        | Off (xo, yo, a) -> Some (xo, yo, a)
+        | _ -> None)
+    in
+
+    (* S is between A and B
+       / A
+      S    
+       \ B
+      find S where A and B are known *)
     let normal_between a b =
       let* xa, ya = pos a vis' in
       let* xb, yb = pos b vis' in
       Some ((xa + xb) / 2, (ya + yb) / 2)
     in
 
-    let get_all_ext =
-      List.filter_map (function Ext (a, b) -> Some (a, b) | _ -> None)
-    in
-
+    (* S/E is between A and B
+        / A \
+       S     E
+        \ B /
+      find S where E is known (they occupy the same position) *)
     let same_between a b =
       let av = Hashtbl.find_all graph a |> get_all_ext in
       let bv = Hashtbl.find_all graph b |> get_all_ext in
@@ -59,16 +75,14 @@ let rec pos from vis =
               bv)
           av
       in
-      let vis'' = vis' |> SSet.add a |> SSet.add b in
-      pos comm vis''
+      pos comm vis'
     in
 
-    let get_all_off =
-      List.filter_map (function
-        | Off (xo, yo, a) -> Some (xo, yo, a)
-        | _ -> None)
-    in
-
+    (* S/E is between A and B A/B is xo,yo from D/E
+        / A - D \
+       S         E
+        \ B - F /
+      find S where E is known (S is xo, yo from E) *)
     let off_between a b =
       let av = Hashtbl.find_all graph a |> get_all_off in
       let bv = Hashtbl.find_all graph b |> get_all_off in
@@ -82,18 +96,28 @@ let rec pos from vis =
         av
     in
 
+    (* A is between S and B
+       / S
+      A    
+       \ B
+      find S where A and B are known *)
     let normal_ext a b =
       let* xa, ya = pos a vis' in
       let* xb, yb = pos b vis' in
       Some ((2 * xb) - xa, (2 * yb) - ya)
     in
 
+    (* A is between D and S/B
+       / S
+      A = D
+       \ B
+      find S where B is known (they occupy the same position) *)
     let same_ext a b =
-      let bv = Hashtbl.find_all graph a |> get_all_ext in
+      let av = Hashtbl.find_all graph a |> get_all_ext in
       let* comm =
         List.find_map
           (fun (c, d) -> if d = b && c <> from then Some c else None)
-          bv
+          av
       in
       let vis'' = vis' |> SSet.add a |> SSet.add b in
       pos comm vis''
