@@ -7,7 +7,7 @@ let parse lines =
 let find_step n =
   let n = float_of_int n in
   let step = (-1. +. sqrt (1. +. (8. *. n))) /. 2. in
-  int_of_float (Float.ceil step)
+  int_of_float step
 
 let val_step step = step * (step + 1) / 2
 
@@ -15,7 +15,7 @@ let rec find_ch seed n =
   if n <= String.length seed then seed.[n - 1]
   else
     let p = n - String.length seed in
-    let step = find_step p - 1 in
+    let step = find_step p in
     let base = val_step step in
     let extra = p - base in
     let inv_extra = step + 2 - extra in
@@ -27,7 +27,4 @@ let () =
     |> List.map (String.split_on_char ' ')
     |> parse
   in
-  let password =
-    String.init len (fun i -> find_ch seed (start + i + 100000000000000))
-  in
-  print_endline password
+  print_endline (String.init len (fun i -> find_ch seed (start + i + 100000000000000)))
