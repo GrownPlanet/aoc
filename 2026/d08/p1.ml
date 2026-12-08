@@ -6,9 +6,9 @@ let parse lines =
 
 let rec build_s s len subi subl =
   if String.length s >= len then s
-  else 
+  else
     let s' = String.sub s subi subl in
-    let s' = String.init subl ( fun i ->  s'.[subl - i - 1]) in
+    let s' = String.init subl (fun i -> s'.[subl - i - 1]) in
     build_s (String.concat "" [ s; s' ]) len (subi + 1) (subl + 1)
 
 let () =
@@ -18,4 +18,4 @@ let () =
     |> parse
   in
   let s = build_s seed (start + len) 0 1 in
-  print_endline (String.sub s (start-1) len)
+  print_endline (String.sub s (start - 1) len)
