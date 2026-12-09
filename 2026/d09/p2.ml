@@ -36,13 +36,6 @@ let connect a b =
 let in_bounds x y board =
   0 <= y && y < Array.length board && 0 <= x && x < Array.length board.(y)
 
-let string_of_dir dir =
-  match dir with
-  | Up -> "Up"
-  | Down -> "Down"
-  | Left -> "Left"
-  | Right -> "Right"
-
 let can_connect ~ground board x y d =
   let nx, ny = neighbour x y d in
   if not (in_bounds nx ny board) then false
@@ -108,7 +101,7 @@ let possible_chars x y board =
       ((List.filter_map
         (fun b -> if a = b then None else Some (connect a b))
         can_connect), false)
-  | [ a; b ] -> ([ connect a b ], false)
+  | [ a; b ] -> ([ connect a b ], true)
   | _ -> ([], false)
 
 let count_loop x y board =
@@ -136,12 +129,10 @@ let count_loop x y board =
   let d =
     match board.(y).(x) with
     | '7' -> Right
-    | 'J' -> Down
-    | 'L' -> Left
     | 'F' -> Up
-    | '-' -> Left
-    | '|' -> Down
-    | _ -> Down (* doesn't matter, will get thrown out in follow anyway *)
+    | 'L' | '-' -> Left
+    (* _ doesn't matter, will get thrown out in follow anyway *)
+    | 'J' | '|' | _ -> Down 
   in
   match follow x y d with Some (nx, ny, nd) -> aux 1 nx ny nd | None -> 0
 
