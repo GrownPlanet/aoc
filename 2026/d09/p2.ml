@@ -1,18 +1,3 @@
-let fancy_char c =
-  let c' =
-    match c with
-    | '|' -> "│"
-    | '-' -> "─"
-    | 'F' -> "┌"
-    | '7' -> "┐"
-    | 'L' -> "└"
-    | 'J' -> "┘"
-    | '.' -> "."
-    | '#' -> "#"
-    | c -> String.make 1 c
-  in
-  print_string c'
-
 type dir = Up | Down | Left | Right
 
 let all_dirs = [ Up; Down; Left; Right ]
@@ -161,25 +146,23 @@ let count_loop x y board =
   in
   match follow x y d with Some (nx, ny, nd) -> aux 1 nx ny nd | None -> 0
 
-let rec fix_rest board =
+let rec complete_board loop_size board =
   match find_dot board with
   | None -> Some board
   | Some (x, y) -> (
       match possible_chars x y board with
       | [] -> None
       | chars ->
-          (* Array.iter (fun r -> Array.iter fancy_char r; print_newline ()) board; *)
           List.find_map
             (fun c ->
               let oc = board.(y).(x) in
-              (* Printf.printf "%c\n" c;*)
               board.(y).(x) <- c;
               let loop = count_loop x y board in
-              if loop > 0 && loop <> ((140 * 140) - 586) then (
+              if loop > 0 && loop <> loop_size then (
                 board.(y).(x) <- oc;
                 None)
               else
-                match fix_rest board with
+                match complete_board loop_size board with
                 | Some b -> Some b
                 | None -> board.(y).(x) <- oc; None)
             chars)
@@ -204,14 +187,17 @@ let print_time board =
     board;
   !time
 
+let get_loop_size board =
+  Array.fold_left (fun acc r -> acc + Array.fold_left (fun acc ch -> acc + if ch = '#' then 0 else 1) 0 r) 0 board
+
 let () =
   let board =
     In_channel.(with_open_text "input.txt" input_lines)
     |> List.map (fun s -> String.to_seq s |> Array.of_seq)
-    |> Array.of_list |> fix_board |> fix_rest
+    |> Array.of_list 
   in
+  let loop_size = get_loop_size board in
+  let board = fix_board board |> complete_board loop_size in
   match board with
   | None -> failwith "oh no, no solutions"
-  | Some board ->
-      Array.iter (fun r -> Array.iter fancy_char r; print_newline ()) board;
-      Printf.printf "%d\n" (print_time board)
+  | Some board -> Printf.printf "%d\n" (print_time board)
