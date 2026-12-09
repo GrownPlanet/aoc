@@ -1,7 +1,27 @@
 type dir = Up | Down | Left | Right
 
+let all_dirs = [ Up; Down; Left; Right ]
+
 let inv d =
   match d with Up -> Down | Down -> Up | Left -> Right | Right -> Left
+
+let neighbour x y d =
+  match d with
+  | Up -> (x, y - 1)
+  | Down -> (x, y + 1)
+  | Left -> (x - 1, y)
+  | Right -> (x + 1, y)
+
+let opens ch d =
+  match (ch, d) with
+  | '|', (Up | Down)
+  | '-', (Left | Right)
+  | 'L', (Up | Right)
+  | 'J', (Up | Left)
+  | '7', (Down | Left)
+  | 'F', (Down | Right) ->
+      true
+  | _ -> false
 
 let connect a b =
   match (a, b) with
@@ -23,65 +43,25 @@ let string_of_dir dir =
   | Left -> "Left"
   | Right -> "Right"
 
-let mustcon board x y dir =
-  match dir with
-  | Up ->
-      if not (in_bounds x (y - 1) board) then false
-      else
-        let ch = board.(y - 1).(x) in
-        ch = '|' || ch = '7' || ch = 'F'
-  | Down ->
-      if not (in_bounds x (y + 1) board) then false
-      else
-        let ch = board.(y + 1).(x) in
-        ch = '|' || ch = 'L' || ch = 'J'
-  | Left ->
-      if not (in_bounds (x - 1) y board) then false
-      else
-        let ch = board.(y).(x - 1) in
-        ch = '-' || ch = 'L' || ch = 'F'
-  | Right ->
-      if not (in_bounds (x + 1) y board) then false
-      else
-        let ch = board.(y).(x + 1) in
-        ch = '-' || ch = '7' || ch = 'J'
-
-let cancon board x y dir =
-  match dir with
-  | Up ->
-      if not (in_bounds x (y - 1) board) then false
-      else
-        let ch = board.(y - 1).(x) in
-        ch = '|' || ch = '7' || ch = 'F' || ch = '.'
-  | Down ->
-      if not (in_bounds x (y + 1) board) then false
-      else
-        let ch = board.(y + 1).(x) in
-        ch = '|' || ch = 'L' || ch = 'J' || ch = '.'
-  | Left ->
-      if not (in_bounds (x - 1) y board) then false
-      else
-        let ch = board.(y).(x - 1) in
-        ch = '-' || ch = 'L' || ch = 'F' || ch = '.'
-  | Right ->
-      if not (in_bounds (x + 1) y board) then false
-      else
-        let ch = board.(y).(x + 1) in
-        ch = '-' || ch = '7' || ch = 'J' || ch = '.'
+let can_connect ~ground board x y d =
+  let nx, ny = neighbour x y d in
+  if not (in_bounds nx ny board) then false
+  else
+    let ch = board.(ny).(nx) in
+    opens ch (inv d) || (ground && ch = '.')
 
 let rec fix_board board =
   let changes = ref false in
 
   for y = 0 to Array.length board - 1 do
     for x = 0 to Array.length board.(y) - 1 do
-      let ch = board.(y).(x) in
-      if ch = '.' then
+      if board.(y).(x) = '.' then
         let cons =
-          [ Up; Down; Left; Right ] |> List.filter (cancon board x y)
+          all_dirs |> List.filter (can_connect ~ground:true board x y)
         in
-        let cons = if List.length cons = 2 then
-          cons else 
-          [ Up; Down; Left; Right ] |> List.filter (mustcon board x y)
+        let cons =
+          if List.length cons = 2 then cons
+          else all_dirs |> List.filter (can_connect ~ground:false board x y)
         in
         match cons with
         | [] | [ _ ] -> ()
