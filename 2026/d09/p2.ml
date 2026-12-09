@@ -31,7 +31,7 @@ let connect a b =
   | Left, Down | Down, Left -> '7'
   | Right, Up | Up, Right -> 'L'
   | Left, Up | Up, Left -> 'J'
-  | _ -> failwith "you fucking stupid?"
+  | _ -> failwith "can't connect a and b"
 
 let in_bounds x y board =
   0 <= y && y < Array.length board && 0 <= x && x < Array.length board.(y)
@@ -67,7 +67,7 @@ let rec fix_board board =
         | [ a; b ] ->
             changes := true;
             board.(y).(x) <- connect a b
-        | _ -> failwith "oh no"
+        | _ -> failwith "tripple connections not possible"
       else ()
     done
   done;
@@ -97,19 +97,19 @@ let possible_chars x y board =
   in
   match must_connect with
   | [] ->
-      List.map
+      ((List.map
         (fun a ->
           List.filter_map
             (fun b -> if a = b then None else Some (connect a b))
             can_connect)
         can_connect
-      |> List.flatten |> List.sort_uniq compare
+      |> List.flatten |> List.sort_uniq compare), false)
   | [ a ] ->
-      List.filter_map
+      ((List.filter_map
         (fun b -> if a = b then None else Some (connect a b))
-        can_connect
-  | [ a; b ] -> [ connect a b ]
-  | _ -> []
+        can_connect), false)
+  | [ a; b ] -> ([ connect a b ], false)
+  | _ -> ([], false)
 
 let count_loop x y board =
   let ( let* ) = Option.bind in
@@ -127,8 +127,7 @@ let count_loop x y board =
     Some (nx, ny, nd)
   in
   let rec aux acc x' y' d =
-    if x' = x && y' = y then
-      acc
+    if x' = x && y' = y then acc
     else
       match follow x' y' d with
       | Some (nx, ny, nd) -> aux (acc + 1) nx ny nd
@@ -136,7 +135,7 @@ let count_loop x y board =
   in
   let d =
     match board.(y).(x) with
-    | '7'  -> Right
+    | '7' -> Right
     | 'J' -> Down
     | 'L' -> Left
     | 'F' -> Up
@@ -147,25 +146,26 @@ let count_loop x y board =
   match follow x y d with Some (nx, ny, nd) -> aux 1 nx ny nd | None -> 0
 
 let rec complete_board loop_size board =
+  let try_char x y can_loop c =
+    let oc = board.(y).(x) in
+    board.(y).(x) <- c;
+    let loop = if can_loop then count_loop x y board else 0 in
+    if loop > 0 && loop <> loop_size then (
+      board.(y).(x) <- oc;
+      None)
+    else
+      match complete_board loop_size board with
+      | Some _ as sol -> sol
+      | None ->
+          board.(y).(x) <- oc;
+          None
+  in
   match find_dot board with
   | None -> Some board
   | Some (x, y) -> (
       match possible_chars x y board with
-      | [] -> None
-      | chars ->
-          List.find_map
-            (fun c ->
-              let oc = board.(y).(x) in
-              board.(y).(x) <- c;
-              let loop = count_loop x y board in
-              if loop > 0 && loop <> loop_size then (
-                board.(y).(x) <- oc;
-                None)
-              else
-                match complete_board loop_size board with
-                | Some b -> Some b
-                | None -> board.(y).(x) <- oc; None)
-            chars)
+      | [], _ -> None
+      | chars, can_loop -> List.find_map (try_char x y can_loop) chars)
 
 let print_time board =
   let char_time ch =
@@ -188,16 +188,19 @@ let print_time board =
   !time
 
 let get_loop_size board =
-  Array.fold_left (fun acc r -> acc + Array.fold_left (fun acc ch -> acc + if ch = '#' then 0 else 1) 0 r) 0 board
+  Array.fold_left
+    (fun acc r ->
+      acc + Array.fold_left (fun acc ch -> acc + if ch = '#' then 0 else 1) 0 r)
+    0 board
 
 let () =
   let board =
     In_channel.(with_open_text "input.txt" input_lines)
     |> List.map (fun s -> String.to_seq s |> Array.of_seq)
-    |> Array.of_list 
+    |> Array.of_list
   in
   let loop_size = get_loop_size board in
   let board = fix_board board |> complete_board loop_size in
   match board with
-  | None -> failwith "oh no, no solutions"
   | Some board -> Printf.printf "%d\n" (print_time board)
+  | None -> failwith "No solution found"
