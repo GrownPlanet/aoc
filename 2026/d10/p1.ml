@@ -15,11 +15,6 @@ let find grid ch =
   scan_grid 0
 
 let bfs grid shelters robot =
-  let h = Array.length grid in
-  let w = String.length grid.(0) in
-
-  let in_bounds x y = 0 <= x && x < w && 0 <= y && y < h in
-
   let q = Queue.create () in
   let vis = Hashtbl.create 16 in
   let spath = ref 0 in
@@ -30,7 +25,7 @@ let bfs grid shelters robot =
     if List.mem (x, y) shelters then spath := d
     else
       [ (x - 1, y); (x + 1, y); (x, y - 1); (x, y + 1) ]
-      |> List.filter (fun (x, y) -> in_bounds x y && grid.(y).[x] <> '#')
+      |> List.filter (fun (x, y) -> grid.(y).[x] <> '#')
       |> List.iter (fun (x, y) ->
           if not (Hashtbl.mem vis (x, y)) then (
             Hashtbl.replace vis (x, y) true;
