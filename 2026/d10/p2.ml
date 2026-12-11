@@ -1,3 +1,5 @@
+(* Oplossing voor dit probleem heb ik moeten opzoeken *)
+
 let rec split_on_empty acc l =
   match l with
   | "" :: xs -> Array.of_list (List.rev acc) :: split_on_empty [] xs
@@ -16,120 +18,75 @@ let find grid ch =
 
 type dir = Left | Right | Down | Up
 
-let inv = function Left -> Right | Right -> Left | Up -> Down | Down -> Up
-
-let dir_of_offset dx dy =
-  match (dx, dy) with
-  | -1, 0 -> Left
-  | 1, 0 -> Right
-  | 0, 1 -> Down
-  | 0, -1 -> Up
-  | _ -> failwith "invalid dx/dy"
-
 let move_in_dir x y = function
   | Left -> (x - 1, y)
   | Right -> (x + 1, y)
   | Up -> (x, y - 1)
   | Down -> (x, y + 1)
 
-let print_dir = function
-  | Left -> print_char 'L'
-  | Right -> print_char 'R'
-  | Up -> print_char 'U'
-  | Down -> print_char 'D'
-
-let try_hd = function x :: _ -> Some x | [] -> None
-
-let bfs grid shelters robot =
+let bfs grid values robot =
   let q = Queue.create () in
-  let vis = Hashtbl.create 16 in
-  let s = ref (0, 0) in
-  Queue.add (robot, 0) q;
-  Hashtbl.replace vis robot robot;
-  while (not (Queue.is_empty q)) && !s = (0, 0) do
-    let (x, y), d = Queue.pop q in
-    if List.mem (x, y) shelters then s := (x, y)
-    else
-      [ (x - 1, y); (x + 1, y); (x, y - 1); (x, y + 1) ]
-      |> List.filter (fun (nx, ny) -> grid.(ny).[nx] <> '#')
-      |> List.iter (fun (nx, ny) ->
-          if not (Hashtbl.mem vis (nx, ny)) then (
-            Hashtbl.replace vis (nx, ny) (x, y);
-            Queue.push ((nx, ny), d + 1) q))
-  done;
-  let rec reconstruct_path (x, y) =
-    match Hashtbl.find vis (x, y) with
-    | px, py when (px, py) = robot -> [ dir_of_offset (x - px) (y - py) ]
-    | px, py -> dir_of_offset (x - px) (y - py) :: reconstruct_path (px, py)
-  in
-  List.rev (reconstruct_path !s)
+  Queue.add robot q;
+  Hashtbl.replace values robot 0;
+  while not (Queue.is_empty q) do
+    let x, y = Queue.pop q in
+    let d = Hashtbl.find values (x, y) in
+    [ (x - 1, y); (x + 1, y); (x, y - 1); (x, y + 1) ]
+    |> List.filter (fun (nx, ny) -> grid.(ny).[nx] <> '#')
+    |> List.iter (fun (nx, ny) ->
+        if not (Hashtbl.mem values (nx, ny)) then (
+          Hashtbl.replace values (nx, ny) (d + 1);
+          Queue.push (nx, ny) q))
+  done
 
-let combine_solutions grid robots paths =
-  let move_robot (x, y) path dir =
+let a_star grid robots hmap =
+  let move_robot dir (x, y) =
     let x', y' = move_in_dir x y dir in
-    match (grid.(y').[x'], path) with
-    | '#', _ -> ((x, y), path)
-    | _, h :: t when h = dir -> ((x', y'), t)
-    | _, _ -> ((x', y'), inv dir :: path)
+    if grid.(y').[x'] = '#' then (x, y) else (x', y')
   in
 
-  let rec move_robots robots paths dir =
-    match (robots, paths) with
-    | [], [] -> ([], [])
-    | rx :: rxs, px :: pxs ->
-        let rx, px = move_robot rx px dir in
-        let rxs, pxs = move_robots rxs pxs dir in
-        (rx :: rxs, px :: pxs)
-    | _ -> failwith "amount of robots does not equal amount of paths"
+  let h robots =
+    List.fold_left
+      (fun acc (x, y) -> max acc (Hashtbl.find hmap (x, y)))
+      0 robots
   in
 
-  let q = Queue.create () in
   let vis = Hashtbl.create 16 in
-  Queue.add (robots, paths, []) q;
-  Hashtbl.replace vis robots true;
+  let op = Hashtbl.create 16 in
+  Hashtbl.replace vis robots 0;
+  let heuristic = h robots in
+  Hashtbl.add op (0 + heuristic) (robots, 0, heuristic);
 
-  let rec loop () =
-    let robots, paths, path = Queue.pop q in
-    if List.for_all (fun p -> List.length p = 0) paths then path
-    else
-      let dirs = List.filter_map try_hd paths |> List.sort_uniq compare in
-      dirs
-      |> List.map (fun d -> (d, move_robots robots paths d))
-      |> List.iter (fun (d, (robots', paths')) ->
-          if not (Hashtbl.mem vis robots') then
-            (Hashtbl.replace vis robots' true;
-             Queue.add (robots', paths', d :: path))
-              q);
-      loop ()
+  let rec loop i =
+    match Hashtbl.find_opt op i with
+    | None -> loop (i + 1)
+    | Some (robots, g, heuristic) ->
+        Hashtbl.remove op i;
+        (* If the heuristic is 0, the distance between the robots and shelters is 0 *)
+        if heuristic = 0 then g
+        else (
+          [ Left; Right; Up; Down ]
+          |> List.map (fun d -> List.map (move_robot d) robots)
+          |> List.iter (fun robots ->
+              match Hashtbl.find_opt vis robots with
+              | Some g' when g + 1 >= g' -> ()
+              | None | Some _ ->
+                  Hashtbl.replace vis robots (g + 1);
+                  let heuristic = h robots in
+                  let f = g + 1 + heuristic in
+                  Hashtbl.add op f (robots, g + 1, heuristic));
+          loop 0)
   in
-  loop ()
-
-let animate grid robots sol =
-  let move_robot (x, y) dir =
-    let x', y' = move_in_dir x y dir in
-    match grid.(y').[x'] with
-    | '#' -> (x, y)
-    | _ -> (x', y')
-  in
-  let r' = ref robots in
-  List.iter
-    (fun d ->
-      Array.iteri (fun y s -> String.iteri (fun x c -> if List.mem (x, y) !r' then print_char 'O' else print_char c) s; print_newline ()) grid;
-      print_newline ();
-      r' := List.map (fun r -> move_robot r d) !r') sol;
-      Array.iteri (fun y s -> String.iteri (fun x c -> if List.mem (x, y) !r' then print_char 'O' else print_char c) s; print_newline ()) grid
+  loop heuristic
 
 let solve grid =
   let robots = find grid '@' in
   let shelters = find grid 'S' in
-  let sols = List.map (bfs grid shelters) robots in
-  let combined = combine_solutions grid robots sols |> List.rev in
-  List.iter (fun p -> List.iter print_dir p; print_newline ()) sols; print_newline ();
-  List.iter print_dir combined; print_newline (); print_newline ();
-  (* animate grid robots combined;*)
-  sols |> List.map List.length |> List.fold_left ( + ) 0
+  let values = Hashtbl.create 16 in
+  List.iter (bfs grid values) shelters;
+  a_star grid robots values
 
 let () =
-  In_channel.(with_open_text "test_input.txt" input_lines)
+  In_channel.(with_open_text "input.txt" input_lines)
   |> split_on_empty [] |> List.map solve |> List.fold_left ( * ) 1
   |> Printf.printf "%d\n"

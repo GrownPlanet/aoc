@@ -1,4 +1,6 @@
-(* met hints opgelost *)
+(* met hints opgelost: je hebt ranges nodig + van achter naar voor werken
+ (een beetje cope: ranges en achter -> voor waren de oplossingen die ik 
+ apart geprobeerd had) *)
 
 type cond = Greater of int | Less of int | None
 type inst = Add of int | Sub of int
