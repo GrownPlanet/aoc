@@ -1,5 +1,4 @@
 (* solved with hints and solutions from other people *)
-
 let parse_room r =
   let rec get_block acc r =
     match r with
@@ -26,12 +25,6 @@ let rec parse = function
 type dir = Up | Down | Left | Right
 
 let all_dirs = [ Up; Down; Left; Right ]
-
-let dts = function
-  | Up -> "Up"
-  | Down -> "Down"
-  | Left -> "Left"
-  | Right -> "Right"
 
 let sort_dir = function
   | Up, Down | Down, Up -> (Up, Down)
@@ -119,10 +112,10 @@ let rec dijkstra rooms id depth mem f t =
 
       let h = Array.length room in
       let w = String.length room.(0) in
+      let my, mx = ((h - 1) / 2, (w - 1) / 2) in
 
       let in_bounds x y = 0 <= y && y < h && 0 <= x && x < w in
 
-      let my, mx = ((h - 1) / 2, (w - 1) / 2) in
       let dir_to_pos dir =
         match dir with
         | Up -> (mx, 0, dir)
@@ -157,7 +150,8 @@ let rec dijkstra rooms id depth mem f t =
                   | None -> None)
               |> List.filter_map (fun (t, ed) ->
                   let nx, ny, ndir = move_in_dir x y t in
-                  if not (Hashtbl.mem dist (nx, ny, ndir)) then Hashtbl.add dist (nx, ny, ndir) (d + ed);
+                  if not (Hashtbl.mem dist (nx, ny, ndir)) then
+                    Hashtbl.add dist (nx, ny, ndir) (d + ed);
                   if in_bounds nx ny then Some (nx, ny, ndir) else None)
             in
             loop (n @ q)
@@ -169,9 +163,8 @@ let rec dijkstra rooms id depth mem f t =
       |> List.iter (fun d ->
           let x, y, dir = dir_to_pos d in
           let x, y, dir2 = move_in_dir x y dir in
-          let v = Hashtbl.find_opt dist (x,y,dir2) in
-          Hashtbl.add mem (id, f, d, depth) v;
-        );
+          let v = Hashtbl.find_opt dist (x, y, dir2) in
+          Hashtbl.add mem (id, f, d, depth) v);
       Hashtbl.find mem (id, f, t, depth)
 
 (* from input data: you can only go from the middle *)
