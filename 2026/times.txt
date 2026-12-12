@@ -1,0 +1,94 @@
+CPU: AMD Ryzen 9 7900X (24) @ 5.74 GHz
+OS: Fedora linux 45
+
+day 1, part 1
+ans: 138371296
+time: 4.12 millis
+
+day 1, part 2
+ans: 445611491
+time: 4.01 millis
+
+day 2, part 1
+ans: 3769
+time: 2.97 millis
+
+day 2, part 2
+ans: 6175
+time: 3.25 millis
+
+day 3, part 1
+ans: 402
+time: 4.37 millis
+
+day 3, part 2
+ans: 1929
+time: 13.60 millis
+
+day 4, part 1
+ans: 8135
+time: 5.05 millis
+
+day 4, part 2
+ans: 1782
+time: 11.70 millis
+
+day 5, part 1
+ans: 20946
+time: 3.01 millis
+
+day 5, part 2
+ans: 38466243
+time: 11.52 millis
+
+day 6, part 1
+ans: 1625
+time: 5.86 millis
+
+day 6, part 2
+ans: 27,54
+time: 7.83 millis
+
+day 7, part 1
+ans: 14478,11722
+time: 9.00 millis
+
+day 7, part 2
+ans: 15654,19830
+time: 5.01 millis
+
+day 8, part 1
+ans: gvhjrvqpmrhjqpmg
+time: 3.88 millis
+
+day 8, part 2
+ans: qjrmpvqpmpvrjqjr
+time: 3.53 millis
+
+day 9, part 1
+ans: 8086139415
+time: 11.37 millis
+
+day 9, part 2
+ans: 8740966149
+time: 316.09 millis
+
+day 10, part 1
+ans: 45237104640
+time: 4.12 millis
+
+day 10, part 2 -- NOTE: got hints on internet (understanding solution + implementing it in my own way)
+ans: 949939200
+time: 1.32 secs
+
+day 11, part 1
+ans: 309390566
+time: 3.09 millis
+
+day 11, part 2 -- NOTE: got hints on internet (small hints for direction)
+ans: 235077761236140
+time: 146.60 millis
+
+day 12, part 1 -- NOTE: got hints on internet (looking at solutions)
+ans: 904690662860112
+time: 122.48 millis 
